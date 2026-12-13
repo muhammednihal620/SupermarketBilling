@@ -1,0 +1,162 @@
+﻿@using SupermarketBilling.Models
+@model List<Product>
+
+@{
+    ViewData["Title"] = "Products";
+
+    var lowStockOnly = ViewData["LowStockOnly"] is true;
+    var search = ViewData["Search"] as string;
+    var selectedCategoryId = ViewData["SelectedCategoryId"] as int?;
+    var categories = ViewData["ProductCategories"] as List<Category>
+        ?? new List<Category>();
+}
+
+<h1>Products</h1>
+
+@if (TempData["StockSuccess"] is string success)
+{
+    <p class="alert alert-success">@success</p>
+}
+
+@if (TempData["StockError"] is string error)
+{
+    <p class="alert alert-danger">@error</p>
+}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a asp-action="Create" class="btn btn-primary">Add Product</a>
+
+    <a asp-controller="Categories" asp-action="Index"
+       class="btn btn-outline-primary">
+        Manage Categories
+    </a>
+
+    <a asp-action="Index"
+       asp-route-search="@search"
+       asp-route-categoryId="@selectedCategoryId"
+       class="btn btn-outline-secondary">
+        All Products
+    </a>
+
+    <a asp-action="Index"
+       asp-route-lowStockOnly="true"
+       asp-route-search="@search"
+       asp-route-categoryId="@selectedCategoryId"
+       class="btn btn-outline-warning">
+        Low Stock
+    </a>
+</div>
+
+<form asp-controller="Products" asp-action="Index" method="get" class="mb-3">
+    <input type="hidden" name="lowStockOnly"
+           value="@(lowStockOnly ? "true" : "false")" />
+
+    <div class="mb-2">
+        <label for="categoryId" class="form-label">Category</label>
+
+        <select id="categoryId" name="categoryId" class="form-select">
+            <option value="">All Categories</option>
+
+            @foreach (var category in categories)
+            {
+                <option value="@category.CategoryID"
+                        selected="@(selectedCategoryId == category.CategoryID)">
+                    @category.CategoryName
+                </option>
+            }
+        </select>
+    </div>
+
+    <label for="search" class="form-label">Product name or barcode</label>
+
+    <div class="input-group">
+        <input id="search" name="search" value="@search" class="form-control" />
+        <button type="submit" class="btn btn-primary">Search</button>
+
+        <a asp-action="Index"
+           asp-route-lowStockOnly="@lowStockOnly"
+           asp-route-categoryId="@selectedCategoryId"
+           class="btn btn-outline-secondary">
+            Clear Search
+        </a>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <p>@(lowStockOnly ? "No low-stock products found." : "No products found.")</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Product Name</th>
+                    <th>Barcode</th>
+                    <th>Selling Price</th>
+                    <th>Stock</th>
+                    <th>Add Stock</th>
+                    <th>Edit</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var product in Model)
+                {
+                    var stock = product.StockQuantity ?? 0;
+                    var reorderLevel = product.ReorderLevel ?? 5;
+
+                    <tr>
+                        <td>@product.ProductName</td>
+                        <td>@(product.Barcode ?? "—")</td>
+                        <td>₹@(product.SellingPrice.ToString("0.00"))</td>
+
+                        <td>
+                            @stock
+
+                            @if (stock <= 0)
+                            {
+                                <span class="badge bg-danger ms-2">Out of Stock</span>
+                            }
+                            else if (stock <= reorderLevel)
+                            {
+                                <span class="badge bg-warning text-dark ms-2">Low Stock</span>
+                            }
+                        </td>
+
+                        <td>
+                            <form asp-controller="Products" asp-action="AddStock"
+                                  method="post" class="d-flex gap-2">
+                                <input type="hidden" name="productId"
+                                       value="@product.ProductID" />
+                                <input type="hidden" name="search" value="@search" />
+                                <input type="hidden" name="categoryId"
+                                       value="@selectedCategoryId" />
+                                <input type="hidden" name="lowStockOnly"
+                                       value="@(lowStockOnly ? "true" : "false")" />
+
+                                <input type="number" name="quantity" min="1" step="1" required
+                                       aria-label="Stock quantity to add for @product.ProductName"
+                                       class="form-control form-control-sm"
+                                       style="width: 6rem;" />
+
+                                <button type="submit" class="btn btn-sm btn-outline-primary">
+                                    Add Stock
+                                </button>
+                            </form>
+                        </td>
+
+                        <td>
+                            <a asp-controller="Products" asp-action="Edit"
+                               asp-route-id="@product.ProductID"
+                               class="btn btn-sm btn-outline-secondary">
+                                Edit
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,66 @@
+﻿@model SupermarketBilling.Models.Bill
+
+@{
+    ViewData["Title"] = $"Bill #{Model.BillID}";
+}
+
+<h1>Bill #@Model.BillID</h1>
+@if (TempData["BillSuccess"] is string success)
+{
+    <p class="alert alert-success d-print-none">@success</p>
+}
+
+<p>@(Model.CreatedAt.AddMinutes(330).ToString("dd MMM yyyy, hh:mm tt")) IST</p>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Product</th>
+            <th>Quantity</th>
+            <th>Unit Price</th>
+            <th>GST %</th>
+            <th>GST Amount</th>
+            <th>Line Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.Items)
+        {
+            <tr>
+                <td>@item.ProductName</td>
+                <td>@item.Quantity</td>
+                <td>₹@(item.UnitPrice.ToString("0.00"))</td>
+                <td>@(item.GSTPercent.ToString("0.##"))%</td>
+                <td>₹@(item.GSTAmount.ToString("0.00"))</td>
+                <td>₹@(item.LineTotal.ToString("0.00"))</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<p>Subtotal: ₹@(Model.Subtotal.ToString("0.00"))</p>
+<p>GST: ₹@(Model.GSTAmount.ToString("0.00"))</p>
+<p><strong>Grand Total: ₹@(Model.GrandTotal.ToString("0.00"))</strong></p>
+<p>Payment Method: @(Model.PaymentMethod ?? "Not recorded")</p>
+
+<div class="d-print-none">
+    <a asp-controller="Billing" asp-action="Index" class="btn btn-outline-primary">
+        New Bill
+    </a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">
+        Print Bill
+    </button>
+
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        Back to Sales History
+    </a>
+</div>
+
+<style>
+    @@media print {
+        body > header,
+        body > footer {
+            display: none !important;
+        }
+    }
+</style>

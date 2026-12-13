@@ -1,0 +1,238 @@
+﻿@using SupermarketBilling.Models
+@model Product
+
+@{
+    ViewData["Title"] = "Billing";
+
+    var barcode = ViewData["Barcode"] as string;
+    var productNameSearch = ViewData["ProductNameSearch"] as string;
+    var message = ViewData["Message"] as string;
+    var checkoutId = ViewData["CheckoutID"] as string;
+
+    var billLines = (List<BillItem>)ViewData["BillLines"]!;
+    var quantities = (Dictionary<int, int>)ViewData["BillQuantities"]!;
+
+    var subtotal = billLines.Sum(item => item.UnitPrice * item.Quantity);
+    var gstTotal = billLines.Sum(item => item.GSTAmount);
+    var grandTotal = subtotal + gstTotal;
+}
+
+<h1>Billing</h1>
+
+<a asp-controller="Sales" asp-action="Index" class="btn btn-outline-primary mb-3">
+    Sales History
+</a>
+
+@if (TempData["BillSuccess"] is string success)
+{
+    <p class="alert alert-success">@success</p>
+}
+
+<form asp-controller="Billing" asp-action="Index" method="get" class="mb-4">
+    <label for="barcode" class="form-label">Barcode</label>
+
+    <div class="input-group">
+        <input id="barcode" name="barcode" value="@barcode"
+               class="form-control" maxlength="50" required autofocus />
+        <button type="submit" class="btn btn-primary">Find Product</button>
+    </div>
+</form>
+
+<form asp-controller="Billing" asp-action="Index" method="get" class="mb-4">
+    <label for="productName" class="form-label">Search by product name</label>
+
+    <div class="input-group">
+        <input id="productName" name="productName" value="@productNameSearch"
+               class="form-control" required />
+        <button type="submit" class="btn btn-outline-primary">Search Name</button>
+    </div>
+</form>
+
+@if (ViewData["ProductMatches"] is List<Product> matches && matches.Count > 0)
+{
+    <ul class="list-group mb-4">
+        @foreach (var match in matches)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span>
+                    @match.ProductName · ₹@(match.SellingPrice.ToString("0.00"))
+                    · Stock @(match.StockQuantity ?? 0)
+                </span>
+
+                <a asp-controller="Billing" asp-action="Index"
+                   asp-route-productId="@match.ProductID"
+                   class="btn btn-sm btn-outline-primary">
+                    Select
+                </a>
+            </li>
+        }
+    </ul>
+}
+
+@if (message is not null)
+{
+    <p class="alert alert-warning">@message</p>
+}
+
+@if (TempData["BillError"] is string error)
+{
+    <p class="alert alert-warning">@error</p>
+}
+
+@if (Model is not null)
+{
+    var stock = Model.StockQuantity ?? 0;
+    var remaining = stock - quantities.GetValueOrDefault(Model.ProductID);
+
+    <h2>@Model.ProductName</h2>
+    <p>Selling Price: ₹@(Model.SellingPrice.ToString("0.00"))</p>
+    <p>Available Stock: @stock</p>
+
+    if (remaining > 0)
+    {
+        <form asp-controller="Billing" asp-action="AddItem" method="post" class="mb-4">
+            <input type="hidden" name="productId" value="@Model.ProductID" />
+
+            <label for="quantity" class="form-label">Quantity</label>
+
+            <div class="input-group">
+                <input id="quantity" name="quantity" type="number" value="1"
+                       min="1" max="@remaining" step="1" class="form-control" required />
+                <button type="submit" class="btn btn-success">Add to Bill</button>
+            </div>
+        </form>
+    }
+    else
+    {
+        <p>No more units available to add.</p>
+    }
+}
+
+<h2>Current Bill</h2>
+
+@if (billLines.Count == 0)
+{
+    <p>No items added yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Unit Price</th>
+                    <th>Quantity</th>
+                    <th>GST %</th>
+                    <th>GST Amount</th>
+                    <th>Line Total</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in billLines)
+                {
+                    <tr>
+                        <td>@item.ProductName</td>
+                        <td>₹@(item.UnitPrice.ToString("0.00"))</td>
+                        <td>
+                            <form asp-controller="Billing" asp-action="UpdateQuantity"
+                                  method="post" class="d-flex gap-2">
+                                <input type="hidden" name="productId" value="@item.ProductID" />
+
+                                <input type="number" name="quantity" value="@item.Quantity"
+                                       min="1" step="1" required
+                                       aria-label="Quantity for @item.ProductName"
+                                       class="form-control form-control-sm"
+                                       style="width: 5rem;" />
+
+                                <button type="submit" class="btn btn-sm btn-outline-primary">
+                                    Update
+                                </button>
+                            </form>
+                        </td>
+                        <td>@(item.GSTPercent.ToString("0.##"))%</td>
+                        <td>₹@(item.GSTAmount.ToString("0.00"))</td>
+                        <td>₹@(item.LineTotal.ToString("0.00"))</td>
+                        <td>
+                            <form asp-controller="Billing" asp-action="RemoveItem" method="post">
+                                <input type="hidden" name="productId" value="@item.ProductID" />
+
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    Remove
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <p>Subtotal: ₹@(subtotal.ToString("0.00"))</p>
+    <p>GST: ₹@(gstTotal.ToString("0.00"))</p>
+    <p><strong>Grand Total: ₹@(grandTotal.ToString("0.00"))</strong></p>
+
+    <form asp-controller="Billing" asp-action="SaveBill" method="post">
+        <input type="hidden" name="checkoutId" value="@checkoutId" />
+
+        <div class="mb-3">
+            <label for="paymentMethod" class="form-label">Payment Method</label>
+            <select id="paymentMethod" name="paymentMethod" class="form-select" required>
+                <option value="">Select payment method</option>
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI</option>
+                <option value="Card">Card</option>
+            </select>
+        </div>
+        <div id="cashCalculator" class="mb-3" hidden
+     data-total="@(grandTotal.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))">
+
+    <label for="cashReceived" class="form-label">Cash Received (₹)</label>
+    <input id="cashReceived" type="number" min="0" step="0.01"
+           class="form-control" />
+
+    <p id="cashBalance" class="mt-2 mb-0" aria-live="polite"></p>
+</div>
+        <button type="submit" class="btn btn-success">Save Bill</button>
+    </form>
+    <form asp-controller="Billing" asp-action="ClearBill" method="post"
+      class="mt-2"
+      onsubmit="return confirm('Clear all items from the current bill?');">
+    <input type="hidden" name="checkoutId" value="@checkoutId" />
+
+    <button type="submit" class="btn btn-outline-danger">Clear Bill</button>
+</form>
+<script>
+    const paymentMethod = document.getElementById("paymentMethod");
+    const cashCalculator = document.getElementById("cashCalculator");
+    const cashReceived = document.getElementById("cashReceived");
+    const cashBalance = document.getElementById("cashBalance");
+
+    if (paymentMethod && cashCalculator && cashReceived && cashBalance) {
+        const totalPaise = Math.round(Number(cashCalculator.dataset.total) * 100);
+
+        function updateCashBalance() {
+            const isCash = paymentMethod.value === "Cash";
+            cashCalculator.hidden = !isCash;
+            cashBalance.textContent = "";
+
+            if (!isCash || cashReceived.value === "" || !cashReceived.validity.valid) {
+                return;
+            }
+
+            const receivedPaise = Math.round(cashReceived.valueAsNumber * 100);
+            const difference = receivedPaise - totalPaise;
+            const amount = (Math.abs(difference) / 100).toFixed(2);
+
+            cashBalance.textContent = difference < 0
+                ? `Cash short by ₹${amount}`
+                : `Change to return: ₹${amount}`;
+        }
+
+        paymentMethod.addEventListener("change", updateCashBalance);
+        cashReceived.addEventListener("input", updateCashBalance);
+        updateCashBalance();
+    }
+</script>
+}

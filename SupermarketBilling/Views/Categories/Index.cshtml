@@ -1,0 +1,53 @@
+﻿@model List<SupermarketBilling.Models.Category>
+
+@{
+    ViewData["Title"] = "Categories";
+}
+
+<h1>Categories</h1>
+
+@if (TempData["CategorySuccess"] is string success)
+{
+    <p class="alert alert-success">@success</p>
+}
+
+@if (TempData["CategoryError"] is string error)
+{
+    <p class="alert alert-warning">@error</p>
+}
+
+<form asp-controller="Categories" asp-action="Create" method="post" class="mb-4">
+    <label for="categoryName" class="form-label">Category Name</label>
+
+    <div class="input-group">
+        <input id="categoryName" name="categoryName"
+               class="form-control" maxlength="100" required />
+        <button type="submit" class="btn btn-primary">Add Category</button>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <p>No categories found.</p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var category in Model)
+        {
+           <li class="list-group-item">
+    <form asp-controller="Categories" asp-action="Rename" method="post">
+        <input type="hidden" name="categoryId" value="@category.CategoryID" />
+
+        <div class="input-group">
+            <input type="text" name="categoryName" value="@category.CategoryName"
+                   maxlength="100" required class="form-control"
+                   aria-label="Rename @category.CategoryName" />
+
+            <button type="submit" class="btn btn-outline-primary">Rename</button>
+        </div>
+    </form>
+</li>
+        }
+    </ul>
+}

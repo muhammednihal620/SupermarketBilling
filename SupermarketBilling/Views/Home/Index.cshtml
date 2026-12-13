@@ -1,0 +1,95 @@
+﻿@model SupermarketBilling.Models.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+
+    var salesDate = Model.SalesDateIst.ToString(
+        "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<h1>Dashboard</h1>
+<p class="text-muted">@(Model.SalesDateIst.ToString("dd MMM yyyy")) IST</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6">Today's Sales</h2>
+                <p class="h3 mb-0">₹@(Model.TodaySalesTotal.ToString("0.00"))</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6">Today's Bills</h2>
+                <p class="h3 mb-0">@Model.TodayBillCount</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6">Total Products</h2>
+                <p class="h3 mb-0">@Model.ProductCount</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6">Low-Stock Products</h2>
+                <p class="h3 mb-0">@Model.LowStockCount</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2">
+    <a asp-controller="Billing" asp-action="Index" class="btn btn-primary">
+        Open Billing
+    </a>
+
+    <a asp-controller="Sales" asp-action="Index" asp-route-date="@salesDate"
+       class="btn btn-outline-secondary">
+        Today's Bills
+    </a>
+
+    <a asp-controller="Products" asp-action="Index" asp-route-lowStockOnly="true"
+       class="btn btn-outline-warning">
+        View Low Stock
+    </a>
+</div>
+<section class="mt-4">
+    <h2 class="h5">Today's Sales by Payment Method</h2>
+
+    <table class="table table-sm">
+        <thead>
+            <tr>
+                <th scope="col">Payment Method</th>
+                <th scope="col" class="text-end">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">Cash</th>
+                <td class="text-end">₹@(Model.CashTotal.ToString("0.00"))</td>
+            </tr>
+            <tr>
+                <th scope="row">UPI</th>
+                <td class="text-end">₹@(Model.UpiTotal.ToString("0.00"))</td>
+            </tr>
+            <tr>
+                <th scope="row">Card</th>
+                <td class="text-end">₹@(Model.CardTotal.ToString("0.00"))</td>
+            </tr>
+            <tr>
+                <th scope="row">Not recorded</th>
+                <td class="text-end">₹@(Model.UnrecordedPaymentTotal.ToString("0.00"))</td>
+            </tr>
+        </tbody>
+    </table>
+</section>
